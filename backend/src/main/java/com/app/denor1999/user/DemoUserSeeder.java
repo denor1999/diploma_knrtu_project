@@ -19,9 +19,9 @@ public class DemoUserSeeder implements CommandLineRunner {
 
 	public DemoUserSeeder(
 			UserRepository users,
-			@Value("${app.demo.name}") String name,
-			@Value("${app.demo.email}") String email,
-			@Value("${app.demo.password}") String password) {
+			@Value("${app.demo.name:}") String name,
+			@Value("${app.demo.email:}") String email,
+			@Value("${app.demo.password:}") String password) {
 		this.users = users;
 		this.name = name;
 		this.email = email;
@@ -30,7 +30,7 @@ public class DemoUserSeeder implements CommandLineRunner {
 
 	@Override
 	public void run(String... args) {
-		if (users.existsByEmail(email)) {
+		if (email.isBlank() || password.isBlank() || users.existsByEmail(email)) {
 			return;
 		}
 		users.save(new UserAccount(name, email, passwordEncoder.encode(password), "user"));
