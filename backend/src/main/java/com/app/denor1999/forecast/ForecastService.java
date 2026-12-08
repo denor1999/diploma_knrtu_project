@@ -5,9 +5,8 @@ import com.app.denor1999.route.FlightRoute;
 import com.app.denor1999.route.RouteRepository;
 import com.app.denor1999.user.UserAccount;
 import com.app.denor1999.user.UserRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,19 +32,19 @@ public class ForecastService {
 	private final ForecastRepository forecasts;
 	private final RouteRepository routes;
 	private final UserRepository users;
-	private final ObjectMapper objectMapper;
+	private final JsonMapper jsonMapper;
 
 	public ForecastService(
 			ForecastCalculator calculator,
 			ForecastRepository forecasts,
 			RouteRepository routes,
 			UserRepository users,
-			ObjectMapper objectMapper) {
+			JsonMapper jsonMapper) {
 		this.calculator = calculator;
 		this.forecasts = forecasts;
 		this.routes = routes;
 		this.users = users;
-		this.objectMapper = objectMapper;
+		this.jsonMapper = jsonMapper;
 	}
 
 	public ForecastDtos.ForecastResponse quote(String from, String to, LocalDate date) {
@@ -152,12 +151,7 @@ public class ForecastService {
 	}
 
 	private String writeJson(List<ForecastDtos.Factor> factors) {
-		try {
-			return objectMapper.writeValueAsString(factors);
-		}
-		catch (JsonProcessingException exception) {
-			throw new IllegalStateException(exception);
-		}
+		return jsonMapper.writeValueAsString(factors);
 	}
 
 }

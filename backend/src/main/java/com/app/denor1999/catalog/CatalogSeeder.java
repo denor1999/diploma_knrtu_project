@@ -9,9 +9,8 @@ import com.app.denor1999.subscription.Subscription;
 import com.app.denor1999.subscription.SubscriptionRepository;
 import com.app.denor1999.user.UserAccount;
 import com.app.denor1999.user.UserRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -29,7 +28,7 @@ public class CatalogSeeder implements CommandLineRunner {
 	private final SubscriptionRepository subscriptions;
 	private final ForecastRepository forecasts;
 	private final ForecastCalculator calculator;
-	private final ObjectMapper objectMapper;
+	private final JsonMapper jsonMapper;
 	private final String demoEmail;
 
 	public CatalogSeeder(
@@ -38,14 +37,14 @@ public class CatalogSeeder implements CommandLineRunner {
 			SubscriptionRepository subscriptions,
 			ForecastRepository forecasts,
 			ForecastCalculator calculator,
-			ObjectMapper objectMapper,
-			@Value("${app.demo.email}") String demoEmail) {
+			JsonMapper jsonMapper,
+			@Value("${app.demo.email:}") String demoEmail) {
 		this.users = users;
 		this.routes = routes;
 		this.subscriptions = subscriptions;
 		this.forecasts = forecasts;
 		this.calculator = calculator;
-		this.objectMapper = objectMapper;
+		this.jsonMapper = jsonMapper;
 		this.demoEmail = demoEmail;
 	}
 
@@ -71,21 +70,16 @@ public class CatalogSeeder implements CommandLineRunner {
 
 	private void saveForecast(UserAccount user, FlightRoute route, LocalDate date) {
 		ForecastCalculator.Quote quote = calculator.build(route.getOriginCode(), route.getDestinationCode(), date);
-		try {
-			forecasts.save(new Forecast(
-					route,
-					user,
-					date,
-					quote.expected(),
-					quote.current(),
-					quote.low(),
-					quote.high(),
-					quote.rec(),
-					objectMapper.writeValueAsString(quote.factors())));
-		}
-		catch (JsonProcessingException exception) {
-			throw new IllegalStateException(exception);
-		}
+		forecasts.save(new Forecast(
+				route,
+				user,
+				date,
+				quote.expected(),
+				quote.current(),
+				quote.low(),
+				quote.high(),
+				quote.rec(),
+				jsonMapper.writeValueAsString(quote.factors())));
 	}
 
 }
