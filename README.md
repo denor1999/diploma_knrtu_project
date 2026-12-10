@@ -1,6 +1,6 @@
 # Diploma Project — «вовремя»
 
-Веб-сервис прогноза цен на авиабилеты: React-интерфейс, Spring Boot API и PostgreSQL. Прогноз пока считает эвристика `ForecastCalculator`; каталог маршрутов и демо-пользователь создаются при старте.
+Веб-сервис прогноза цен на авиабилеты: React-интерфейс, Spring Boot API и PostgreSQL. Прогноз запрашивается у ML-сервиса. Каталог маршрутов и демо-пользователь создаются при старте.
 
 ```
 Browser → Frontend :5173
@@ -8,7 +8,7 @@ Frontend /api → Backend :8080 → PostgreSQL :5432
 Backend :8080 → ML-сервис :8000 (репозиторий diploma_ml, LightGBM)
 ```
 
-Каталог `ml-service` из этого репозитория убран. Прогноз считает отдельный сервис `diploma_ml`. Если он не запущен, бэкенд возвращает эвристику `ForecastCalculator`. Адрес задаётся `APP_ML_BASE_URL` (по умолчанию `http://localhost:8000`, в Compose — `http://host.docker.internal:8000`).
+Каталог `ml-service` из этого репозитория убран. Прогноз считает отдельный сервис `diploma_ml`. Если он не запущен, котировка отвечает 503, а интерфейс показывает плашку «Ведутся технические работы». Адрес задаётся `APP_ML_BASE_URL` (по умолчанию `http://localhost:8000`, в Compose — `http://host.docker.internal:8000`).
 
 ## Требования
 
@@ -99,4 +99,4 @@ curl "http://localhost:8080/api/forecasts/quote?from=SVO&to=AER&date=2026-11-24"
 curl -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"email\": \"demo@example.com\", \"password\": \"ChangeMe123\"}"
 ```
 
-Прогноз `rec` — `buy` или `wait`. Подписка хранит целевую цену `target` и дату вылета. Котировку сначала запрашивает `POST /api/v1/forecast` у `diploma_ml`. Эвристика остаётся запасным путём: в тестах ML выключен (`app.ml.enabled=false`), при недоступном сервисе — тоже.
+Прогноз `rec` — `buy` или `wait`. Подписка хранит целевую цену `target` и дату вылета. Котировку запрашивает `POST /api/v1/forecast` у `diploma_ml`. В тестах ML выключен (`app.ml.enabled=false`), поэтому котировка отвечает 503.
