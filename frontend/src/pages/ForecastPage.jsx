@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { quoteForecast } from '../api'
+import { isMaintenanceError, quoteForecast } from '../api'
 import { useAuth } from '../auth'
+import { useMaintenance } from '../maintenance'
 import PriceChart from '../components/PriceChart'
 import { IconArrowLeft, IconBell, IconCheck } from '../components/Icons'
 import {
-  buildForecast,
   formatDayMonth,
   formatLongDate,
   formatPrice,
@@ -17,17 +17,45 @@ export default function ForecastPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { reportOutage } = useMaintenance()
   const from = params.get('from') || 'SVO'
   const to = params.get('to') || 'AER'
   const date = params.get('date') || '2026-11-24'
-  const [forecast, setForecast] = useState(() => buildForecast(from, to, date))
+  const [forecast, setForecast] = useState(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
+    let cancelled = false
     document.title = `${routeTitle(from, to)} · вовремя`
+    setForecast(null)
+    setFailed(false)
     quoteForecast(from, to, date)
-      .then(setForecast)
-      .catch(() => setForecast(buildForecast(from, to, date)))
-  }, [from, to, date])
+      .then((quote) => {
+        if (!cancelled) setForecast(quote)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        setFailed(true)
+        if (isMaintenanceError(error)) reportOutage()
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [from, to, date, reportOutage])
+
+  if (!forecast) {
+    return (
+      <div className="page">
+        <Link to="/" className="back-link">
+          <IconArrowLeft size={16} /> Изменить поиск
+        </Link>
+        <h1>{routeTitle(from, to)}</h1>
+        <p className="lede">
+          {failed ? 'Прогноз сейчас недоступен.' : 'Считаем прогноз…'}
+        </p>
+      </div>
+    )
+  }
 
   const delta = forecast.expected - forecast.current
   const subscribeUrl = `/routes/new?from=${from}&to=${to}&date=${date}&target=${Math.max(forecast.current - 500, 1000)}`

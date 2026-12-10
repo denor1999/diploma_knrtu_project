@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth'
 import Layout from './components/Layout'
+import { MaintenanceProvider } from './maintenance'
 import { LoginPage, RegisterPage } from './pages/AuthPages'
 import ForecastPage from './pages/ForecastPage'
 import HomePage from './pages/HomePage'
@@ -11,6 +12,7 @@ import SubscribePage from './pages/SubscribePage'
 export default function App() {
   return (
     <AuthProvider>
+      <MaintenanceProvider>
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
@@ -25,6 +27,7 @@ export default function App() {
           </Route>
         </Routes>
       </BrowserRouter>
+      </MaintenanceProvider>
     </AuthProvider>
   )
 }

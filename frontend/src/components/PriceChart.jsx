@@ -53,7 +53,9 @@ export default function PriceChart({ forecast }) {
     'Z',
   ].join(' ')
 
-  const labelIndexes = [0, 7, 14, 21, history.length - 1]
+  const labelIndexes = [...new Set([0, 7, 14, 21, history.length - 1])].filter(
+    (index) => index >= 0 && index < history.length,
+  )
   const nowX = x(history.length - 1)
   const nowY = y(forecast.current)
   const endX = x(count - 1)

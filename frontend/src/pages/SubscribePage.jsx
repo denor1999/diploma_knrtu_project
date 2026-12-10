@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { isMaintenanceError, quoteForecast } from '../api'
 import { useAuth } from '../auth'
+import { useMaintenance } from '../maintenance'
 import { CalendarField, SelectField, TextField } from '../components/Fields'
 import { IconArrowLeft, IconBell, IconCheck, IconMail, IconPlane, IconSearch } from '../components/Icons'
 import {
-  buildForecast,
   destinationLabel,
   formatLongDate,
   formatPrice,
@@ -26,14 +27,31 @@ export default function SubscribePage() {
   const [agree, setAgree] = useState(true)
   const [open, setOpen] = useState(null)
   const [error, setError] = useState('')
+  const [quote, setQuote] = useState(null)
+  const { reportOutage } = useMaintenance()
 
   useEffect(() => {
     document.title = 'Новая подписка · вовремя'
   }, [])
 
-  const quote = useMemo(() => buildForecast(from, to, date), [from, to, date])
+  useEffect(() => {
+    let cancelled = false
+    setQuote(null)
+    quoteForecast(from, to, date)
+      .then((next) => {
+        if (!cancelled) setQuote(next)
+      })
+      .catch((requestError) => {
+        if (cancelled) return
+        if (isMaintenanceError(requestError)) reportOutage()
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [from, to, date, reportOutage])
+
   const targetNumber = Number(String(target).replace(/\s/g, ''))
-  const gap = Number.isFinite(targetNumber) ? quote.current - targetNumber : 0
+  const gap = quote && Number.isFinite(targetNumber) ? quote.current - targetNumber : 0
 
   if (!user) {
     const next = `/routes/new?${params.toString()}`
@@ -127,7 +145,7 @@ export default function SubscribePage() {
                 suffix={<span className="suffix">₽</span>}
               />
               <div className="target-hint">
-                <span>Сейчас: {formatPrice(quote.current)}</span>
+                <span>Сейчас: {quote ? formatPrice(quote.current) : '—'}</span>
                 <strong className={gap > 0 ? 'is-down' : ''}>
                   {gap > 0 ? `На ${formatPrice(gap)} ниже текущей` : gap < 0 ? `На ${formatPrice(Math.abs(gap))} выше текущей` : 'Совпадает с текущей ценой'}
                 </strong>

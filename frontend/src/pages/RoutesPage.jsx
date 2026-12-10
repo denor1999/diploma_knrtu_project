@@ -1,12 +1,36 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
+import { isMaintenanceError, quoteForecast } from '../api'
 import { useAuth } from '../auth'
 import { IconArrowRight, IconBell, IconDots, IconLogout, IconPlus, IconSearch } from '../components/Icons'
-import { buildForecast, formatLongDate, formatPrice, formatSignedPrice, getPlace, initialsOf, routeTitle } from '../data'
+import { useMaintenance } from '../maintenance'
+import { formatLongDate, formatPrice, formatSignedPrice, getPlace, initialsOf, routeTitle } from '../data'
 
 export default function RoutesPage() {
   const { user, logout, subscriptions, history, toggleSubscription, removeSubscription } = useAuth()
+  const { reportOutage } = useMaintenance()
   const [menuId, setMenuId] = useState(null)
+  const [quotes, setQuotes] = useState({})
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all(
+      subscriptions.map(async (subscription) => {
+        try {
+          const quote = await quoteForecast(subscription.from, subscription.to, subscription.date)
+          return [subscription.id, quote]
+        } catch (error) {
+          if (isMaintenanceError(error)) reportOutage()
+          return [subscription.id, null]
+        }
+      }),
+    ).then((pairs) => {
+      if (!cancelled) setQuotes(Object.fromEntries(pairs))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [subscriptions, reportOutage])
 
   useEffect(() => {
     document.title = 'Мои маршруты · вовремя'
@@ -68,7 +92,7 @@ export default function RoutesPage() {
           ) : (
             <div className="sub-grid">
               {subscriptions.map((subscription) => {
-                const quote = buildForecast(subscription.from, subscription.to, subscription.date)
+                const quote = quotes[subscription.id]
                 return (
                   <article key={subscription.id} className="sub-card">
                     <header>
@@ -92,8 +116,12 @@ export default function RoutesPage() {
                     <div className="sub-prices">
                       <div>
                         <span>Сейчас</span>
-                        <strong>{formatPrice(quote.current)}</strong>
-                        <em className={quote.deltaDay <= 0 ? 'is-down' : 'is-up'}>{formatSignedPrice(quote.deltaDay)} за сутки</em>
+                        <strong>{quote ? formatPrice(quote.current) : '—'}</strong>
+                        {quote ? (
+                          <em className={quote.deltaDay <= 0 ? 'is-down' : 'is-up'}>{formatSignedPrice(quote.deltaDay)} за сутки</em>
+                        ) : (
+                          <em>Цена недоступна</em>
+                        )}
                       </div>
                       <div>
                         <span>Уведомить при цене</span>
