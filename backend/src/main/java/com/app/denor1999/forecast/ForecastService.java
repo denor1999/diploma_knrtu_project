@@ -1,6 +1,7 @@
 package com.app.denor1999.forecast;
 
 import com.app.denor1999.auth.ApiException;
+import com.app.denor1999.ml.MlForecastClient;
 import com.app.denor1999.route.FlightRoute;
 import com.app.denor1999.route.RouteRepository;
 import com.app.denor1999.user.UserAccount;
@@ -29,6 +30,7 @@ public class ForecastService {
 			"LED", 635);
 
 	private final ForecastCalculator calculator;
+	private final MlForecastClient mlForecasts;
 	private final ForecastRepository forecasts;
 	private final RouteRepository routes;
 	private final UserRepository users;
@@ -36,11 +38,13 @@ public class ForecastService {
 
 	public ForecastService(
 			ForecastCalculator calculator,
+			MlForecastClient mlForecasts,
 			ForecastRepository forecasts,
 			RouteRepository routes,
 			UserRepository users,
 			JsonMapper jsonMapper) {
 		this.calculator = calculator;
+		this.mlForecasts = mlForecasts;
 		this.forecasts = forecasts;
 		this.routes = routes;
 		this.users = users;
@@ -51,7 +55,7 @@ public class ForecastService {
 		String origin = requireAirport(from, "Откуда");
 		String destination = requireAirport(to, "Куда");
 		LocalDate departure = date == null ? LocalDate.of(2026, 11, 24) : date;
-		ForecastCalculator.Quote quote = calculator.build(origin, destination, departure);
+		ForecastCalculator.Quote quote = resolve(origin, destination, departure);
 		Long routeId = routes.findByOriginCodeAndDestinationCode(origin, destination)
 				.map(FlightRoute::getId)
 				.orElse(null);
@@ -70,7 +74,7 @@ public class ForecastService {
 				.orElseGet(() -> routes.save(new FlightRoute(from, to, DISTANCES.getOrDefault(to, 900), false)));
 		UserAccount user = request.userId() == null ? null : users.findById(request.userId())
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Пользователь не найден."));
-		ForecastCalculator.Quote quote = calculator.build(from, to, date);
+		ForecastCalculator.Quote quote = resolve(from, to, date);
 		Forecast saved = forecasts.save(new Forecast(
 				route,
 				user,
@@ -88,11 +92,15 @@ public class ForecastService {
 	public ForecastDtos.ForecastResponse one(Long id) {
 		Forecast forecast = forecasts.findById(id)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Прогноз не найден."));
-		ForecastCalculator.Quote quote = calculator.build(
+		ForecastCalculator.Quote quote = resolve(
 				forecast.getRoute().getOriginCode(),
 				forecast.getRoute().getDestinationCode(),
 				forecast.getDepartureDate());
 		return toQuoteResponse(forecast.getId(), forecast.getRoute().getId(), forecast.getCreatedAt(), quote);
+	}
+
+	private ForecastCalculator.Quote resolve(String from, String to, LocalDate date) {
+		return mlForecasts.tryQuote(from, to, date).orElseGet(() -> calculator.build(from, to, date));
 	}
 
 	private ForecastDtos.ForecastResponse toQuoteResponse(Long routeId, ForecastCalculator.Quote quote) {

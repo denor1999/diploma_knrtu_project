@@ -9,6 +9,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://host.docker.internal:5432/vovremya
       SPRING_DATASOURCE_USERNAME: vovremya
       SPRING_DATASOURCE_PASSWORD: vovremya
+      APP_ML_ENABLED: "true"
+      APP_ML_BASE_URL: http://host.docker.internal:8000
     extra_hosts:
       - "host.docker.internal:host-gateway"
 

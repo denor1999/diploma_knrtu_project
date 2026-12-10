@@ -5,10 +5,10 @@
 ```
 Browser → Frontend :5173
 Frontend /api → Backend :8080 → PostgreSQL :5432
-Backend → ForecastCalculator (эвристика по маршруту)
+Backend :8080 → ML-сервис :8000 (репозиторий diploma_ml, LightGBM)
 ```
 
-Сервис `ml-service` (LightGBM) в репозитории есть как заготовка, в `docker-compose` пока не подключён.
+Каталог `ml-service` из этого репозитория убран. Прогноз считает отдельный сервис `diploma_ml`. Если он не запущен, бэкенд возвращает эвристику `ForecastCalculator`. Адрес задаётся `APP_ML_BASE_URL` (по умолчанию `http://localhost:8000`, в Compose — `http://host.docker.internal:8000`).
 
 ## Требования
 
@@ -99,4 +99,4 @@ curl "http://localhost:8080/api/forecasts/quote?from=SVO&to=AER&date=2026-11-24"
 curl -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"email\": \"demo@example.com\", \"password\": \"ChangeMe123\"}"
 ```
 
-Прогноз `rec` — `buy` или `wait`. Подписка хранит целевую цену `target` и дату вылета. Модель LightGBM к API бэкенда ещё не подключена: котировки считает эвристика по профилю направления.
+Прогноз `rec` — `buy` или `wait`. Подписка хранит целевую цену `target` и дату вылета. Котировку сначала запрашивает `POST /api/v1/forecast` у `diploma_ml`. Эвристика остаётся запасным путём: в тестах ML выключен (`app.ml.enabled=false`), при недоступном сервисе — тоже.
