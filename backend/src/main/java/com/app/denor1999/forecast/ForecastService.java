@@ -29,7 +29,6 @@ public class ForecastService {
 			"KGD", 1090,
 			"LED", 635);
 
-	private final ForecastCalculator calculator;
 	private final MlForecastClient mlForecasts;
 	private final ForecastRepository forecasts;
 	private final RouteRepository routes;
@@ -37,13 +36,11 @@ public class ForecastService {
 	private final JsonMapper jsonMapper;
 
 	public ForecastService(
-			ForecastCalculator calculator,
 			MlForecastClient mlForecasts,
 			ForecastRepository forecasts,
 			RouteRepository routes,
 			UserRepository users,
 			JsonMapper jsonMapper) {
-		this.calculator = calculator;
 		this.mlForecasts = mlForecasts;
 		this.forecasts = forecasts;
 		this.routes = routes;
@@ -100,7 +97,9 @@ public class ForecastService {
 	}
 
 	private ForecastCalculator.Quote resolve(String from, String to, LocalDate date) {
-		return mlForecasts.tryQuote(from, to, date).orElseGet(() -> calculator.build(from, to, date));
+		return mlForecasts.tryQuote(from, to, date).orElseThrow(() -> new ApiException(
+				HttpStatus.SERVICE_UNAVAILABLE,
+				"Ведутся технические работы. Прогноз временно недоступен."));
 	}
 
 	private ForecastDtos.ForecastResponse toQuoteResponse(Long routeId, ForecastCalculator.Quote quote) {

@@ -36,12 +36,8 @@ class CatalogApiTest {
 						.content("""
 								{"from":"SVO","to":"AER","date":"2026-11-24","userId":1}
 								"""))
-				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.from").value("SVO"))
-				.andExpect(jsonPath("$.to").value("AER"))
-				.andExpect(jsonPath("$.rec").value("buy"))
-				.andExpect(jsonPath("$.current").value(8400))
-				.andExpect(jsonPath("$.factors.length()").value(4));
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(jsonPath("$.detail").value("Ведутся технические работы. Прогноз временно недоступен."));
 
 		mockMvc.perform(get("/api/forecasts").param("userId", "1"))
 				.andExpect(status().isOk())
@@ -51,9 +47,8 @@ class CatalogApiTest {
 						.param("from", "SVO")
 						.param("to", "KZN")
 						.param("date", "2026-11-24"))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.to").value("KZN"))
-				.andExpect(jsonPath("$.current").value(5200));
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(jsonPath("$.detail").value("Ведутся технические работы. Прогноз временно недоступен."));
 	}
 
 	@Test
