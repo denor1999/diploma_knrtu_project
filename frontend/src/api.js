@@ -16,7 +16,7 @@ async function request(path, options = {}) {
   if (response.status === 204) return null
   const payload = await response.json().catch(() => ({}))
   if (!response.ok) {
-    const error = new Error(payload.detail || 'Не получилось выполнить запрос.')
+    const error = new Error(payload.detail || payload.message || 'Не получилось выполнить запрос.')
     error.status = response.status
     throw error
   }
@@ -24,7 +24,7 @@ async function request(path, options = {}) {
 }
 
 export function isMaintenanceError(error) {
-  return error?.status === 503
+  return error?.status == null || error.status >= 500
 }
 
 export function loginRequest(body) {

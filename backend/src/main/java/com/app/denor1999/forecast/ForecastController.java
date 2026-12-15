@@ -29,7 +29,8 @@ public class ForecastController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public ForecastDtos.ForecastResponse create(@RequestBody ForecastDtos.CreateRequest request) {
-		log.info("Прогноз: {} → {} на {}", request.from(), request.to(), request.date());
+		log.info("Прогноз: {} → {} на {}", request.userId(), request.from(), request.to(),
+				request.date(), request.target());
 		return forecasts.create(request);
 	}
 

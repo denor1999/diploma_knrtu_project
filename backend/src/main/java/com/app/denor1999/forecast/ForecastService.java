@@ -7,9 +7,9 @@ import com.app.denor1999.route.RouteRepository;
 import com.app.denor1999.user.UserAccount;
 import com.app.denor1999.user.UserRepository;
 import org.springframework.http.HttpStatus;
-import tools.jackson.databind.json.JsonMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -22,6 +22,7 @@ import java.util.Map;
 @Service
 public class ForecastService {
 
+	private static final ZoneId APP_ZONE = ZoneId.of("Europe/Moscow");
 	private static final DateTimeFormatter HISTORY_LABEL = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.forLanguageTag("ru-RU"));
 	private static final Map<String, Integer> DISTANCES = Map.of(
 			"AER", 1360,
@@ -51,7 +52,7 @@ public class ForecastService {
 	public ForecastDtos.ForecastResponse quote(String from, String to, LocalDate date) {
 		String origin = requireAirport(from, "Откуда");
 		String destination = requireAirport(to, "Куда");
-		LocalDate departure = date == null ? LocalDate.of(2026, 11, 24) : date;
+		LocalDate departure = requireFutureDate(date);
 		ForecastCalculator.Quote quote = resolve(origin, destination, departure);
 		Long routeId = routes.findByOriginCodeAndDestinationCode(origin, destination)
 				.map(FlightRoute::getId)
@@ -66,11 +67,11 @@ public class ForecastService {
 		if (from.equals(to)) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Выберите разные аэропорты вылета и прилёта.");
 		}
-		LocalDate date = request.date() == null ? LocalDate.of(2026, 11, 24) : request.date();
+		LocalDate date = requireFutureDate(request.date());
 		FlightRoute route = routes.findByOriginCodeAndDestinationCode(from, to)
 				.orElseGet(() -> routes.save(new FlightRoute(from, to, DISTANCES.getOrDefault(to, 900), false)));
 		UserAccount user = request.userId() == null ? null : users.findById(request.userId())
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Пользователь не найден."));
+															 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Пользователь не найден."));
 		ForecastCalculator.Quote quote = resolve(from, to, date);
 		Forecast saved = forecasts.save(new Forecast(
 				route,
@@ -89,11 +90,23 @@ public class ForecastService {
 	public ForecastDtos.ForecastResponse one(Long id) {
 		Forecast forecast = forecasts.findById(id)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Прогноз не найден."));
+		LocalDate departure = requireFutureDate(forecast.getDepartureDate());
 		ForecastCalculator.Quote quote = resolve(
 				forecast.getRoute().getOriginCode(),
 				forecast.getRoute().getDestinationCode(),
-				forecast.getDepartureDate());
+				departure);
 		return toQuoteResponse(forecast.getId(), forecast.getRoute().getId(), forecast.getCreatedAt(), quote);
+	}
+
+	private LocalDate requireFutureDate(LocalDate date) {
+		LocalDate today = LocalDate.now(APP_ZONE);
+		if (date == null) {
+			return today.plusDays(1);
+		}
+		if (!date.isAfter(today)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Выберите дату больше текущей.");
+		}
+		return date;
 	}
 
 	private ForecastCalculator.Quote resolve(String from, String to, LocalDate date) {
@@ -145,7 +158,7 @@ public class ForecastService {
 				forecast.getRoute().getOriginCode(),
 				forecast.getRoute().getDestinationCode(),
 				forecast.getDepartureDate(),
-				HISTORY_LABEL.format(forecast.getCreatedAt().atZone(ZoneId.of("Europe/Moscow"))),
+				HISTORY_LABEL.format(forecast.getCreatedAt().atZone(APP_ZONE)),
 				forecast.getCurrentPrice(),
 				forecast.getRecommendation());
 	}

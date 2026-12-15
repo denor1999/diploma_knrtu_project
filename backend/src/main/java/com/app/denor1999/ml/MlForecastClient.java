@@ -35,12 +35,14 @@ public class MlForecastClient {
 				.build();
 	}
 
-	public Optional<ForecastCalculator.Quote> tryQuote(String from, String to, LocalDate date) {
+	public Optional<ForecastCalculator.Quote> tryQuote(String from,
+	                                                   String to, LocalDate date) {
 		if (!properties.isEnabled()) {
 			return Optional.empty();
 		}
 		try {
-			String payload = "{\"from\":\"" + from + "\",\"to\":\"" + to + "\",\"date\":\"" + date + "\"}";
+			String payload = jsonMapper.writeValueAsString(
+					new QuoteRequest(from, to, date));
 			HttpRequest request = HttpRequest.newBuilder(URI.create(properties.getBaseUrl() + "/api/v1/forecast"))
 					.timeout(Duration.ofMillis(properties.getReadTimeoutMs()))
 					.header("Content-Type", "application/json")
@@ -67,6 +69,9 @@ public class MlForecastClient {
 			log.warn("ML-сервис не ответил: {}", exception.getMessage());
 			return Optional.empty();
 		}
+	}
+
+	private record QuoteRequest(String from, String to, LocalDate date) {
 	}
 
 	private record QuoteResponse(
