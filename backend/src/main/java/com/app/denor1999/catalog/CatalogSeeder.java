@@ -16,12 +16,13 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 @Component
 @Order(2)
 public class CatalogSeeder implements CommandLineRunner {
 
-	private static final LocalDate DEMO_DATE = LocalDate.of(2026, 11, 24);
+	private static final ZoneId APP_ZONE = ZoneId.of("Europe/Moscow");
 
 	private final UserRepository users;
 	private final RouteRepository routes;
@@ -62,10 +63,11 @@ public class CatalogSeeder implements CommandLineRunner {
 		if (demo == null) {
 			return;
 		}
-		subscriptions.save(new Subscription(demo, sochi, 7900, true, DEMO_DATE));
-		subscriptions.save(new Subscription(demo, kazan, 4800, true, DEMO_DATE));
-		saveForecast(demo, sochi, DEMO_DATE);
-		saveForecast(demo, kaliningrad, DEMO_DATE);
+		LocalDate demoDate = LocalDate.now(APP_ZONE).plusMonths(2);
+		subscriptions.save(new Subscription(demo, sochi, 7900, true, demoDate));
+		subscriptions.save(new Subscription(demo, kazan, 4800, true, demoDate));
+		saveForecast(demo, sochi, demoDate);
+		saveForecast(demo, kaliningrad, demoDate);
 	}
 
 	private void saveForecast(UserAccount user, FlightRoute route, LocalDate date) {

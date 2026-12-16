@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -53,7 +54,9 @@ public class SubscriptionService {
 		}
 		String from = requireAirport(request.from(), "Откуда");
 		String to = requireAirport(request.to(), "Куда");
-		LocalDate date = request.date() == null ? LocalDate.of(2026, 11, 24) : request.date();
+		LocalDate date = request.date() == null
+				? LocalDate.now(ZoneId.of("Europe/Moscow")).plusDays(1)
+				: request.date();
 		UserAccount user = users.findById(request.userId())
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Пользователь не найден."));
 		FlightRoute route = routes.findByOriginCodeAndDestinationCode(from, to)

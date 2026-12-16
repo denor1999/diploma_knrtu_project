@@ -11,6 +11,7 @@ import {
   formatPrice,
   getPlace,
   isEmail,
+  localIsoDate,
   originLabel,
   places,
 } from '../data'
@@ -21,7 +22,7 @@ export default function SubscribePage() {
   const [params] = useSearchParams()
   const [from, setFrom] = useState(params.get('from') || 'SVO')
   const [to, setTo] = useState(params.get('to') || 'AER')
-  const [date, setDate] = useState(params.get('date') || '2026-11-24')
+  const [date, setDate] = useState(params.get('date') || localIsoDate(14))
   const [target, setTarget] = useState(params.get('target') || '7900')
   const [email, setEmail] = useState(user?.email ?? '')
   const [agree, setAgree] = useState(true)

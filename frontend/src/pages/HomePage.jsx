@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { CalendarField, SelectField } from '../components/Fields'
 import { IconArrowRight, IconBell, IconCheck, IconInfo, IconSliders, IconSwap, IconTrend } from '../components/Icons'
-import { destinationLabel, formatPrice, getPlace, originLabel, places, popularRoutes } from '../data'
+import { destinationLabel, formatPrice, getPlace, localIsoDate, originLabel, places, popularRoutes } from '../data'
 
 export default function HomePage() {
   const navigate = useNavigate()
@@ -11,7 +11,7 @@ export default function HomePage() {
   const panelRef = useRef(null)
   const [from, setFrom] = useState('SVO')
   const [to, setTo] = useState('AER')
-  const [date, setDate] = useState('2026-11-24')
+  const [date, setDate] = useState(() => localIsoDate(14))
   const [open, setOpen] = useState(null)
 
   useEffect(() => {

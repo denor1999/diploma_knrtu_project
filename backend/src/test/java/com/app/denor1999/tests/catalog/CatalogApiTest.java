@@ -8,6 +8,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -26,6 +29,8 @@ class CatalogApiTest {
 
 	@Test
 	void listsSeededRoutesAndCreatesForecast() throws Exception {
+		String future = LocalDate.now(ZoneId.of("Europe/Moscow")).plusDays(14).toString();
+
 		mockMvc.perform(get("/api/routes"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(greaterThanOrEqualTo(4)))
@@ -33,9 +38,7 @@ class CatalogApiTest {
 
 		mockMvc.perform(post("/api/forecasts")
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("""
-								{"from":"SVO","to":"AER","date":"2026-11-24","userId":1}
-								"""))
+						.content("{\"from\":\"SVO\",\"to\":\"AER\",\"date\":\"" + future + "\",\"userId\":1}"))
 				.andExpect(status().isServiceUnavailable())
 				.andExpect(jsonPath("$.detail").value("Ведутся технические работы. Прогноз временно недоступен."));
 
@@ -46,22 +49,22 @@ class CatalogApiTest {
 		mockMvc.perform(get("/api/forecasts/quote")
 						.param("from", "SVO")
 						.param("to", "KZN")
-						.param("date", "2026-11-24"))
+						.param("date", future))
 				.andExpect(status().isServiceUnavailable())
 				.andExpect(jsonPath("$.detail").value("Ведутся технические работы. Прогноз временно недоступен."));
 	}
 
 	@Test
 	void managesSubscriptionsForDemoUser() throws Exception {
+		String future = LocalDate.now(ZoneId.of("Europe/Moscow")).plusDays(14).toString();
+
 		mockMvc.perform(get("/api/subscriptions").param("userId", "1"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(greaterThanOrEqualTo(2)));
 
 		String body = mockMvc.perform(post("/api/subscriptions")
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("""
-								{"userId":1,"from":"SVO","to":"LED","date":"2026-11-24","target":3900}
-								"""))
+						.content("{\"userId\":1,\"from\":\"SVO\",\"to\":\"LED\",\"date\":\"" + future + "\",\"target\":3900}"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.to").value("LED"))
 				.andExpect(jsonPath("$.active").value(true))

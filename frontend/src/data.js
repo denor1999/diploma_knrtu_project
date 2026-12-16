@@ -69,6 +69,13 @@ export function toISODate(date) {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
+export function localIsoDate(offsetDays = 0) {
+  const date = new Date()
+  date.setHours(12, 0, 0, 0)
+  date.setDate(date.getDate() + offsetDays)
+  return toISODate(date)
+}
+
 export function addDays(iso, days) {
   const date = parseISODate(iso)
   date.setDate(date.getDate() + days)
@@ -254,7 +261,7 @@ export const popularRoutes = [
   {
     to: 'AER',
     from: 'SVO',
-    date: '2026-11-24',
+    date: localIsoDate(14),
     price: 8400,
     tag: 'К морю',
     image: '/photos/coast.jpg',
@@ -262,7 +269,7 @@ export const popularRoutes = [
   {
     to: 'KZN',
     from: 'SVO',
-    date: '2026-11-24',
+    date: localIsoDate(14),
     price: 5200,
     tag: 'На выходные',
     image: '/photos/kazan.jpg',
@@ -270,7 +277,7 @@ export const popularRoutes = [
   {
     to: 'KGD',
     from: 'SVO',
-    date: '2026-11-24',
+    date: localIsoDate(14),
     price: 6900,
     tag: 'За впечатлениями',
     image: '/photos/oldtown.jpg',
