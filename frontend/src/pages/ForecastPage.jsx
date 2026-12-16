@@ -22,6 +22,14 @@ function localIsoDate(offsetDays = 0) {
   return `${year}-${month}-${day}`
 }
 
+function pluralDays(count) {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 === 1 && mod100 !== 11) return 'день'
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'дня'
+  return 'дней'
+}
+
 export default function ForecastPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -79,6 +87,9 @@ export default function ForecastPage() {
   }
 
   const delta = forecast.expected - forecast.current
+  const horizonDays = Math.max((forecast.forecast?.length ?? 61) - 1, 1)
+  const horizonLabel = `${horizonDays} ${pluralDays(horizonDays)}`
+  const nearestWord = horizonDays % 10 === 1 && horizonDays % 100 !== 11 ? 'ближайший' : 'ближайшие'
   const subscribeUrl = `/routes/new?from=${from}&to=${to}&date=${date}&target=${Math.max(forecast.current - 500, 1000)}`
   const formula = `${new Intl.NumberFormat('ru-RU').format(forecast.base)} ${forecast.factors
       .map((factor) => `${factor.value >= 0 ? '+' : '−'} ${new Intl.NumberFormat('ru-RU').format(Math.abs(factor.value))}`)
@@ -109,7 +120,7 @@ export default function ForecastPage() {
 
         <section className="forecast-summary">
           <article className="panel price-panel">
-            <p className="panel-kicker">Ожидаемая цена через 60 дней</p>
+            <p className="panel-kicker">Ожидаемая цена через {horizonLabel}</p>
             <div className="price-line">
               <strong>{formatPrice(forecast.expected)}</strong>
               <span>
@@ -133,8 +144,8 @@ export default function ForecastPage() {
             </h2>
             <p>
               {forecast.rec === 'buy'
-                  ? `Сейчас билет стоит ${formatPrice(forecast.current)}. Модель ожидает рост цены в ближайшие 2 месяца: текущая цена ниже прогнозного диапазона.`
-                  : `Сейчас билет стоит ${formatPrice(forecast.current)}. Модель ожидает, что в ближайшие 2 месяца цена будет ниже или останется близко к текущей — спешить не обязательно.`}
+                  ? `Сейчас билет стоит ${formatPrice(forecast.current)}. Модель ожидает рост цены в ${nearestWord} ${horizonLabel}: текущая цена ниже прогнозного диапазона.`
+                  : `Сейчас билет стоит ${formatPrice(forecast.current)}. Модель ожидает, что в ${nearestWord} ${horizonLabel} цена будет ниже или останется близко к текущей — спешить не обязательно.`}
             </p>
             <small>Оценка, не гарантия · Обновлено {forecast.updatedAt}</small>
           </article>
@@ -147,7 +158,7 @@ export default function ForecastPage() {
                 <h2>Как менялась цена</h2>
                 <div className="legend">
                   <span><i className="swatch history" /> История</span>
-                  <span><i className="swatch future" /> Прогноз на 60 дней</span>
+                  <span><i className="swatch future" /> Прогноз на {horizonLabel}</span>
                   <span><i className="swatch band" /> Диапазон 80%</span>
                 </div>
               </div>

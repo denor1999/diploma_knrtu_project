@@ -24,6 +24,10 @@ public class ForecastService {
 
 	private static final ZoneId APP_ZONE = ZoneId.of("Europe/Moscow");
 	private static final DateTimeFormatter HISTORY_LABEL = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.forLanguageTag("ru-RU"));
+	private static final Map<String, String> AIRPORT_CITIES = Map.of(
+			"SVO", "MOW",
+			"DME", "MOW",
+			"VKO", "MOW");
 	private static final Map<String, Integer> DISTANCES = Map.of(
 			"AER", 1360,
 			"KZN", 720,
@@ -52,6 +56,7 @@ public class ForecastService {
 	public ForecastDtos.ForecastResponse quote(String from, String to, LocalDate date) {
 		String origin = requireAirport(from, "Откуда");
 		String destination = requireAirport(to, "Куда");
+		requireDifferentCities(origin, destination);
 		LocalDate departure = requireFutureDate(date);
 		ForecastCalculator.Quote quote = resolve(origin, destination, departure);
 		Long routeId = routes.findByOriginCodeAndDestinationCode(origin, destination)
@@ -64,9 +69,7 @@ public class ForecastService {
 	public ForecastDtos.ForecastResponse create(ForecastDtos.CreateRequest request) {
 		String from = requireAirport(request.from(), "Откуда");
 		String to = requireAirport(request.to(), "Куда");
-		if (from.equals(to)) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "Выберите разные аэропорты вылета и прилёта.");
-		}
+		requireDifferentCities(from, to);
 		LocalDate date = requireFutureDate(request.date());
 		FlightRoute route = routes.findByOriginCodeAndDestinationCode(from, to)
 				.orElseGet(() -> routes.save(new FlightRoute(from, to, DISTANCES.getOrDefault(to, 900), false)));
@@ -96,6 +99,14 @@ public class ForecastService {
 				forecast.getRoute().getDestinationCode(),
 				departure);
 		return toQuoteResponse(forecast.getId(), forecast.getRoute().getId(), forecast.getCreatedAt(), quote);
+	}
+
+	private void requireDifferentCities(String origin, String destination) {
+		String originCity = AIRPORT_CITIES.getOrDefault(origin, origin);
+		String destinationCity = AIRPORT_CITIES.getOrDefault(destination, destination);
+		if (originCity.equals(destinationCity)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Выберите разные города вылета и прилёта.");
+		}
 	}
 
 	private LocalDate requireFutureDate(LocalDate date) {
